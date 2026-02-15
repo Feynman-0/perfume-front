@@ -17,9 +17,15 @@ const Footer = () => {
           <div>
             <h4 className="text-sm font-semibold uppercase tracking-wider text-foreground mb-4">Shop</h4>
             <div className="flex flex-col gap-2">
-              {["Men's Fragrances", "Women's Fragrances", "Unisex", "New Arrivals", "Best Sellers"].map((item) => (
-                <Link key={item} to="#" className="text-sm text-muted-foreground hover:text-primary transition-colors">
-                  {item}
+              {[
+                { label: "Men's Fragrances", href: "/category/men" },
+                { label: "Women's Fragrances", href: "/category/women" },
+                { label: "Unisex", href: "/category/unisex" },
+                { label: "New Arrivals", href: "/category/all?filter=new" },
+                { label: "Best Sellers", href: "/category/all?filter=featured" },
+              ].map((item) => (
+                <Link key={item.label} to={item.href} className="text-sm text-muted-foreground hover:text-primary transition-colors">
+                  {item.label}
                 </Link>
               ))}
             </div>
@@ -29,9 +35,14 @@ const Footer = () => {
           <div>
             <h4 className="text-sm font-semibold uppercase tracking-wider text-foreground mb-4">Company</h4>
             <div className="flex flex-col gap-2">
-              {["About Us", "Contact", "Shipping & Returns", "Privacy Policy"].map((item) => (
-                <Link key={item} to="#" className="text-sm text-muted-foreground hover:text-primary transition-colors">
-                  {item}
+              {[
+                { label: "About Us", href: "/about" },
+                { label: "Contact", href: "/contact" },
+                { label: "Shipping & Returns", href: "/shipping-returns" },
+                { label: "Privacy Policy", href: "/privacy-policy" },
+              ].map((item) => (
+                <Link key={item.label} to={item.href} className="text-sm text-muted-foreground hover:text-primary transition-colors">
+                  {item.label}
                 </Link>
               ))}
             </div>
