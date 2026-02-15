@@ -1,17 +1,42 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Loader2, MoreHorizontal, RotateCcw, CreditCard, Trash2, CheckCircle } from "lucide-react";
 import { format } from "date-fns";
+import { toast } from "sonner";
+import { useState } from "react";
 
 const statusColor: Record<string, string> = {
   pending: "bg-yellow-500/10 text-yellow-500",
   completed: "bg-green-500/10 text-green-500",
   cancelled: "bg-destructive/10 text-destructive",
+  refunded: "bg-blue-500/10 text-blue-500",
+  credited: "bg-purple-500/10 text-purple-500",
 };
 
 const OrdersPage = () => {
+  const queryClient = useQueryClient();
+  const [deleteOrderId, setDeleteOrderId] = useState<string | null>(null);
+
   const { data: orders, isLoading } = useQuery({
     queryKey: ["admin-orders"],
     queryFn: async () => {
@@ -22,6 +47,43 @@ const OrdersPage = () => {
       if (error) throw error;
       return data;
     },
+  });
+
+  const updateStatus = useMutation({
+    mutationFn: async ({ orderId, status }: { orderId: string; status: string }) => {
+      const { error } = await supabase
+        .from("orders")
+        .update({ status })
+        .eq("id", orderId);
+      if (error) throw error;
+    },
+    onSuccess: (_, { status }) => {
+      queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
+      toast.success(`Order marked as ${status}`);
+    },
+    onError: (err: any) => toast.error(err.message),
+  });
+
+  const deleteOrder = useMutation({
+    mutationFn: async (orderId: string) => {
+      // Delete order items first, then the order
+      const { error: itemsErr } = await supabase
+        .from("order_items")
+        .delete()
+        .eq("order_id", orderId);
+      if (itemsErr) throw itemsErr;
+      const { error } = await supabase
+        .from("orders")
+        .delete()
+        .eq("id", orderId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
+      toast.success("Order deleted");
+      setDeleteOrderId(null);
+    },
+    onError: (err: any) => toast.error(err.message),
   });
 
   if (isLoading) {
@@ -43,6 +105,7 @@ const OrdersPage = () => {
                 <TableHead>Items</TableHead>
                 <TableHead>Total</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead className="w-16">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -55,12 +118,60 @@ const OrdersPage = () => {
                   <TableCell>
                     <Badge className={statusColor[o.status] ?? ""}>{o.status}</Badge>
                   </TableCell>
+                  <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => updateStatus.mutate({ orderId: o.id, status: "completed" })}>
+                          <CheckCircle className="h-4 w-4 mr-2" /> Mark Completed
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => updateStatus.mutate({ orderId: o.id, status: "refunded" })}>
+                          <RotateCcw className="h-4 w-4 mr-2" /> Refund
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => updateStatus.mutate({ orderId: o.id, status: "credited" })}>
+                          <CreditCard className="h-4 w-4 mr-2" /> Credit
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          className="text-destructive focus:text-destructive"
+                          onClick={() => setDeleteOrderId(o.id)}
+                        >
+                          <Trash2 className="h-4 w-4 mr-2" /> Delete Order
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </div>
       )}
+
+      <AlertDialog open={!!deleteOrderId} onOpenChange={(open) => !open && setDeleteOrderId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Order</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete this order and all its items. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => deleteOrderId && deleteOrder.mutate(deleteOrderId)}
+            >
+              {deleteOrder.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

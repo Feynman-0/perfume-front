@@ -1,16 +1,45 @@
+import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, ArrowLeft, MapPin, Phone, Mail, Calendar, Star, Heart, Package } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Loader2, ArrowLeft, MapPin, Phone, Calendar, Star, Heart, Package, MoreHorizontal, RotateCcw, CreditCard, Trash2, CheckCircle } from "lucide-react";
 import { format } from "date-fns";
+import { toast } from "sonner";
+
+const statusColor: Record<string, string> = {
+  pending: "bg-yellow-500/10 text-yellow-500",
+  completed: "bg-green-500/10 text-green-500",
+  cancelled: "bg-destructive/10 text-destructive",
+  refunded: "bg-blue-500/10 text-blue-500",
+  credited: "bg-purple-500/10 text-purple-500",
+};
 
 const CustomerDetailPage = () => {
   const { userId } = useParams<{ userId: string }>();
+  const queryClient = useQueryClient();
+  const [deleteOrderId, setDeleteOrderId] = useState<string | null>(null);
 
   const { data: profile, isLoading: profileLoading } = useQuery({
     queryKey: ["admin-customer", userId],
@@ -68,6 +97,33 @@ const CustomerDetailPage = () => {
     enabled: !!userId,
   });
 
+  const updateStatus = useMutation({
+    mutationFn: async ({ orderId, status }: { orderId: string; status: string }) => {
+      const { error } = await supabase.from("orders").update({ status }).eq("id", orderId);
+      if (error) throw error;
+    },
+    onSuccess: (_, { status }) => {
+      queryClient.invalidateQueries({ queryKey: ["admin-customer-orders", userId] });
+      toast.success(`Order marked as ${status}`);
+    },
+    onError: (err: any) => toast.error(err.message),
+  });
+
+  const deleteOrder = useMutation({
+    mutationFn: async (orderId: string) => {
+      const { error: itemsErr } = await supabase.from("order_items").delete().eq("order_id", orderId);
+      if (itemsErr) throw itemsErr;
+      const { error } = await supabase.from("orders").delete().eq("id", orderId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-customer-orders", userId] });
+      toast.success("Order deleted");
+      setDeleteOrderId(null);
+    },
+    onError: (err: any) => toast.error(err.message),
+  });
+
   if (profileLoading) {
     return <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
   }
@@ -84,11 +140,6 @@ const CustomerDetailPage = () => {
   }
 
   const totalSpent = orders?.reduce((s, o) => s + Number(o.total), 0) ?? 0;
-  const statusColor: Record<string, string> = {
-    pending: "bg-yellow-500/10 text-yellow-500",
-    completed: "bg-green-500/10 text-green-500",
-    cancelled: "bg-destructive/10 text-destructive",
-  };
 
   return (
     <div>
@@ -127,7 +178,7 @@ const CustomerDetailPage = () => {
         </Card>
       </div>
 
-      {/* Tabs for Orders, Reviews, Wishlist */}
+      {/* Tabs */}
       <Tabs defaultValue="orders">
         <TabsList>
           <TabsTrigger value="orders">Orders ({orders?.length ?? 0})</TabsTrigger>
@@ -148,6 +199,7 @@ const CustomerDetailPage = () => {
                     <TableHead>Items</TableHead>
                     <TableHead>Total</TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead className="w-16">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -158,6 +210,33 @@ const CustomerDetailPage = () => {
                       <TableCell>{o.order_items?.length ?? 0} item(s)</TableCell>
                       <TableCell className="font-medium">${Number(o.total).toFixed(2)}</TableCell>
                       <TableCell><Badge className={statusColor[o.status] ?? ""}>{o.status}</Badge></TableCell>
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => updateStatus.mutate({ orderId: o.id, status: "completed" })}>
+                              <CheckCircle className="h-4 w-4 mr-2" /> Mark Completed
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => updateStatus.mutate({ orderId: o.id, status: "refunded" })}>
+                              <RotateCcw className="h-4 w-4 mr-2" /> Refund
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => updateStatus.mutate({ orderId: o.id, status: "credited" })}>
+                              <CreditCard className="h-4 w-4 mr-2" /> Credit
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              className="text-destructive focus:text-destructive"
+                              onClick={() => setDeleteOrderId(o.id)}
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" /> Delete Order
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -216,6 +295,28 @@ const CustomerDetailPage = () => {
           )}
         </TabsContent>
       </Tabs>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!deleteOrderId} onOpenChange={(open) => !open && setDeleteOrderId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Order</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete this order and all its items. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => deleteOrderId && deleteOrder.mutate(deleteOrderId)}
+            >
+              {deleteOrder.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
