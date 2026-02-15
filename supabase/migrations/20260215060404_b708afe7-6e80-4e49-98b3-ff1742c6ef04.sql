@@ -1,0 +1,2 @@
+ALTER TABLE public.products DROP CONSTRAINT products_scent_family_check;
+ALTER TABLE public.products ADD CONSTRAINT products_scent_family_check CHECK (scent_family = ANY (ARRAY['Woody','Floral','Fresh','Oriental','Citrus','Aquatic','Gourmand','Aromatic','Earthy']));
