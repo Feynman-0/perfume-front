@@ -18,6 +18,10 @@ const genderMap: Record<string, string> = {
   unisex: "Unisex",
 };
 
+const specialCategoryMap: Record<string, { field: string; value: string; title: string }> = {
+  attar: { field: "concentration", value: "Attar", title: "Attar Collection" },
+};
+
 const CategoryPage = () => {
   const { slug } = useParams<{ slug: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
