@@ -94,8 +94,12 @@ const CartDrawer = () => {
                 <span className="text-sm text-muted-foreground">Subtotal</span>
                 <span className="text-lg font-semibold text-foreground">${totalPrice.toFixed(2)}</span>
               </div>
-              <Button className="w-full h-12 text-sm uppercase tracking-wider font-semibold">
-                Checkout
+              <Button
+                className="w-full h-12 text-sm uppercase tracking-wider font-semibold"
+                onClick={() => setIsOpen(false)}
+                asChild
+              >
+                <Link to="/checkout">Checkout</Link>
               </Button>
               <Button
                 variant="ghost"
