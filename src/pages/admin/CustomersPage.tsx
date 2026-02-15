@@ -58,12 +58,21 @@ const CustomersPage = () => {
   const { data: customers, isLoading } = useQuery({
     queryKey: ["admin-customers"],
     queryFn: async () => {
+      // Get admin user IDs to exclude from customers
+      const { data: adminRoles } = await supabase
+        .from("user_roles")
+        .select("user_id")
+        .eq("role", "admin");
+      const adminIds = adminRoles?.map((r) => r.user_id) ?? [];
+
       const { data, error } = await supabase
         .from("profiles")
         .select("*")
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data;
+
+      // Filter out admin users
+      return data.filter((p) => !adminIds.includes(p.user_id));
     },
   });
 
