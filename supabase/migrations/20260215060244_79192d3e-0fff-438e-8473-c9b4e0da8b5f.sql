@@ -1,0 +1,2 @@
+ALTER TABLE public.products DROP CONSTRAINT products_concentration_check;
+ALTER TABLE public.products ADD CONSTRAINT products_concentration_check CHECK (concentration = ANY (ARRAY['EDT','EDP','Parfum','Cologne','Body Mist','Attar']));
