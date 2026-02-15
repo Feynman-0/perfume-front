@@ -2,6 +2,15 @@ import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import ProductCard from "@/components/product/ProductCard";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselPrevious,
+  CarouselNext,
+} from "@/components/ui/carousel";
+import Autoplay from "embla-carousel-autoplay";
+import { useRef } from "react";
 
 interface FeaturedProductsProps {
   title: string;
@@ -10,6 +19,10 @@ interface FeaturedProductsProps {
 }
 
 const FeaturedProducts = ({ title, subtitle, filter }: FeaturedProductsProps) => {
+  const autoplayPlugin = useRef(
+    Autoplay({ delay: 4000, stopOnInteraction: true, stopOnMouseEnter: true })
+  );
+
   const { data: products, isLoading } = useQuery({
     queryKey: ["products", filter],
     queryFn: async () => {
@@ -17,7 +30,7 @@ const FeaturedProducts = ({ title, subtitle, filter }: FeaturedProductsProps) =>
         .from("products")
         .select("*, brands(name), product_variants(*)")
         .eq(filter, true)
-        .limit(4);
+        .order("updated_at", { ascending: false });
       if (error) throw error;
       return data;
     },
@@ -56,19 +69,42 @@ const FeaturedProducts = ({ title, subtitle, filter }: FeaturedProductsProps) =>
           <p className="text-muted-foreground">{subtitle}</p>
         </motion.div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-          {products.map((product, i) => (
-            <motion.div
-              key={product.id}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.1 }}
+        {products.length <= 4 ? (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+            {products.map((product, i) => (
+              <motion.div
+                key={product.id}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.1 }}
+              >
+                <ProductCard product={product} />
+              </motion.div>
+            ))}
+          </div>
+        ) : (
+          <div className="relative px-12">
+            <Carousel
+              opts={{ align: "start", loop: true }}
+              plugins={[autoplayPlugin.current]}
+              className="w-full"
             >
-              <ProductCard product={product} />
-            </motion.div>
-          ))}
-        </div>
+              <CarouselContent className="-ml-4">
+                {products.map((product) => (
+                  <CarouselItem
+                    key={product.id}
+                    className="pl-4 basis-1/2 lg:basis-1/4"
+                  >
+                    <ProductCard product={product} />
+                  </CarouselItem>
+                ))}
+              </CarouselContent>
+              <CarouselPrevious className="-left-6" />
+              <CarouselNext className="-right-6" />
+            </Carousel>
+          </div>
+        )}
       </div>
     </section>
   );
