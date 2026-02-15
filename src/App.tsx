@@ -4,35 +4,54 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { CartProvider } from "@/contexts/CartContext";
+import { AuthProvider } from "@/hooks/useAuth";
 import CartDrawer from "@/components/cart/CartDrawer";
+import AdminGuard from "@/components/admin/AdminGuard";
+import AdminLayout from "@/components/admin/AdminLayout";
 import Index from "./pages/Index";
 import CategoryPage from "./pages/CategoryPage";
 import BrandsPage from "./pages/BrandsPage";
 import SearchPage from "./pages/SearchPage";
 import ProductPage from "./pages/ProductPage";
 import NotFound from "./pages/NotFound";
+import AdminLoginPage from "./pages/admin/AdminLoginPage";
+import DashboardPage from "./pages/admin/DashboardPage";
+import ProductsListPage from "./pages/admin/ProductsListPage";
+import ProductFormPage from "./pages/admin/ProductFormPage";
+import AdminBrandsPage from "./pages/admin/BrandsPage";
+import OrdersPage from "./pages/admin/OrdersPage";
 
 const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
-      <CartProvider>
-        <Toaster />
-        <Sonner />
-        <CartDrawer />
-        <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/category/:slug" element={<CategoryPage />} />
-            <Route path="/brands" element={<BrandsPage />} />
-            <Route path="/search" element={<SearchPage />} />
-            <Route path="/product/:slug" element={<ProductPage />} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </BrowserRouter>
-      </CartProvider>
+      <AuthProvider>
+        <CartProvider>
+          <Toaster />
+          <Sonner />
+          <CartDrawer />
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/category/:slug" element={<CategoryPage />} />
+              <Route path="/brands" element={<BrandsPage />} />
+              <Route path="/search" element={<SearchPage />} />
+              <Route path="/product/:slug" element={<ProductPage />} />
+              <Route path="/admin/login" element={<AdminLoginPage />} />
+              <Route path="/admin" element={<AdminGuard><AdminLayout /></AdminGuard>}>
+                <Route index element={<DashboardPage />} />
+                <Route path="products" element={<ProductsListPage />} />
+                <Route path="products/:id" element={<ProductFormPage />} />
+                <Route path="brands" element={<AdminBrandsPage />} />
+                <Route path="orders" element={<OrdersPage />} />
+              </Route>
+              {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </BrowserRouter>
+        </CartProvider>
+      </AuthProvider>
     </TooltipProvider>
   </QueryClientProvider>
 );
