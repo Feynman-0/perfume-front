@@ -45,7 +45,25 @@ const OrdersPage = () => {
         .select("*, order_items(id, quantity, price, products(name))")
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data;
+
+      // Fetch profiles for customer info
+      const userIds = [...new Set(data.map((o: any) => o.user_id).filter(Boolean))];
+      let profileMap: Record<string, { full_name: string | null; phone: string | null }> = {};
+      if (userIds.length > 0) {
+        const { data: profiles } = await supabase
+          .from("profiles")
+          .select("user_id, full_name, phone")
+          .in("user_id", userIds);
+        if (profiles) {
+          profileMap = Object.fromEntries(profiles.map((p: any) => [p.user_id, p]));
+        }
+      }
+
+      return data.map((o: any) => ({
+        ...o,
+        customer_name: profileMap[o.user_id]?.full_name || "—",
+        customer_phone: profileMap[o.user_id]?.phone || "—",
+      }));
     },
   });
 
@@ -101,6 +119,8 @@ const OrdersPage = () => {
             <TableHeader>
               <TableRow>
                 <TableHead>Order ID</TableHead>
+                <TableHead>Customer</TableHead>
+                <TableHead>Phone</TableHead>
                 <TableHead>Date</TableHead>
                 <TableHead>Items</TableHead>
                 <TableHead>Total</TableHead>
@@ -109,9 +129,11 @@ const OrdersPage = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {orders.map((o) => (
+              {orders.map((o: any) => (
                 <TableRow key={o.id}>
                   <TableCell className="font-mono text-xs">{o.id.slice(0, 8)}...</TableCell>
+                  <TableCell className="text-sm">{o.customer_name}</TableCell>
+                  <TableCell className="text-sm text-muted-foreground">{o.customer_phone}</TableCell>
                   <TableCell className="text-muted-foreground">{format(new Date(o.created_at), "MMM d, yyyy")}</TableCell>
                   <TableCell>{o.order_items?.length ?? 0} item(s)</TableCell>
                   <TableCell className="font-medium">${Number(o.total).toFixed(2)}</TableCell>
