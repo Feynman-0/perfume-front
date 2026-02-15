@@ -29,6 +29,13 @@ const AuthPage = () => {
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
 
+  const formatPhoneUS = (value: string) => {
+    const digits = value.replace(/\D/g, "").slice(0, 10);
+    if (digits.length <= 3) return digits;
+    if (digits.length <= 6) return `${digits.slice(0, 3)}-${digits.slice(3)}`;
+    return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
+  };
+
   // Redirect if already logged in
   if (user) {
     return (
@@ -172,9 +179,10 @@ const AuthPage = () => {
                   <Input
                     id="signup-phone"
                     type="tel"
-                    placeholder="+1 (555) 000-0000"
+                    placeholder="555-123-4567"
+                    maxLength={12}
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => setPhone(formatPhoneUS(e.target.value))}
                   />
                 </div>
                 <div className="space-y-2">
