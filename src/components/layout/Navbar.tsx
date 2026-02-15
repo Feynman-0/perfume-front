@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 
 const navLinks = [
   { label: "Home", href: "/" },
+  { label: "Shop All", href: "/category/all" },
   { label: "Men", href: "/category/men" },
   { label: "Women", href: "/category/women" },
   { label: "Unisex", href: "/category/unisex" },
@@ -51,9 +52,11 @@ const Navbar = () => {
 
           {/* Right Actions */}
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-primary">
-              <Search className="h-5 w-5" />
-            </Button>
+            <Link to="/search">
+              <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-primary">
+                <Search className="h-5 w-5" />
+              </Button>
+            </Link>
             <Link to="/auth">
               <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-primary">
                 <User className="h-5 w-5" />
