@@ -24,9 +24,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Loader2, ArrowLeft, MapPin, Phone, Calendar, Star, Heart, Package, MoreHorizontal, RotateCcw, CreditCard, Trash2, CheckCircle } from "lucide-react";
+import { Loader2, ArrowLeft, MapPin, Phone, Calendar, Star, Heart, Package, MoreHorizontal, RotateCcw, CreditCard, Trash2, CheckCircle, UserX } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import { useNavigate } from "react-router-dom";
 
 const statusColor: Record<string, string> = {
   pending: "bg-yellow-500/10 text-yellow-500",
@@ -39,7 +40,9 @@ const statusColor: Record<string, string> = {
 const CustomerDetailPage = () => {
   const { userId } = useParams<{ userId: string }>();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [deleteOrderId, setDeleteOrderId] = useState<string | null>(null);
+  const [showDeleteCustomer, setShowDeleteCustomer] = useState(false);
 
   const { data: profile, isLoading: profileLoading } = useQuery({
     queryKey: ["admin-customer", userId],
@@ -124,6 +127,33 @@ const CustomerDetailPage = () => {
     onError: (err: any) => toast.error(err.message),
   });
 
+  const deleteCustomer = useMutation({
+    mutationFn: async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-users?action=delete`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session?.access_token}`,
+            apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+          },
+          body: JSON.stringify({ user_id: userId }),
+        }
+      );
+      if (!response.ok) {
+        const err = await response.json();
+        throw new Error(err.error || "Failed to delete customer");
+      }
+    },
+    onSuccess: () => {
+      toast.success("Customer deleted");
+      navigate("/admin/customers");
+    },
+    onError: (err: any) => toast.error(err.message),
+  });
+
   if (profileLoading) {
     return <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
   }
@@ -147,7 +177,16 @@ const CustomerDetailPage = () => {
         <Link to="/admin/customers"><ArrowLeft className="h-4 w-4 mr-1" /> Back to Customers</Link>
       </Button>
 
-      <h1 className="text-3xl font-serif font-bold mb-6">{profile.full_name || "Customer"}</h1>
+      <h1 className="text-3xl font-serif font-bold mb-6 flex items-center justify-between">
+        {profile.full_name || "Customer"}
+        <Button
+          variant="destructive"
+          size="sm"
+          onClick={() => setShowDeleteCustomer(true)}
+        >
+          <UserX className="h-4 w-4 mr-1" /> Delete Customer
+        </Button>
+      </h1>
 
       {/* Profile Info Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
@@ -312,6 +351,28 @@ const CustomerDetailPage = () => {
               onClick={() => deleteOrderId && deleteOrder.mutate(deleteOrderId)}
             >
               {deleteOrder.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Delete Customer Confirmation Dialog */}
+      <AlertDialog open={showDeleteCustomer} onOpenChange={setShowDeleteCustomer}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Customer</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete this customer account and all associated data. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => deleteCustomer.mutate()}
+            >
+              {deleteCustomer.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>
