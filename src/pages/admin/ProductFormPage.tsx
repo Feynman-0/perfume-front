@@ -46,7 +46,9 @@ const ProductFormPage = () => {
   const [isOnSale, setIsOnSale] = useState(false);
   const [imageUrl, setImageUrl] = useState("");
   const [variants, setVariants] = useState<VariantForm[]>([{ ...emptyVariant }]);
+  const [additionalImages, setAdditionalImages] = useState<{ id?: string; image_url: string; display_order: number }[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [uploadingAdditional, setUploadingAdditional] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const { data: brands } = useQuery({
@@ -71,7 +73,7 @@ const ProductFormPage = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
-        .select("*, product_variants(*)")
+        .select("*, product_variants(*), product_images(*)")
         .eq("id", id!)
         .single();
       if (error) throw error;
@@ -107,6 +109,13 @@ const ProductFormPage = () => {
           }))
         );
       }
+      if (existingProduct.product_images?.length) {
+        setAdditionalImages(
+          existingProduct.product_images
+            .sort((a: any, b: any) => (a.display_order ?? 0) - (b.display_order ?? 0))
+            .map((img: any) => ({ id: img.id, image_url: img.image_url, display_order: img.display_order ?? 0 }))
+        );
+      }
     }
   }, [existingProduct]);
 
@@ -130,6 +139,31 @@ const ProductFormPage = () => {
     const { data: urlData } = supabase.storage.from("product-images").getPublicUrl(path);
     setImageUrl(urlData.publicUrl);
     setUploading(false);
+  };
+
+  const handleMultiImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files?.length) return;
+    setUploadingAdditional(true);
+    const newImages: { image_url: string; display_order: number }[] = [];
+    for (const file of Array.from(files)) {
+      const ext = file.name.split(".").pop();
+      const path = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+      const { error } = await supabase.storage.from("product-images").upload(path, file);
+      if (error) {
+        toast({ title: "Upload failed", description: error.message, variant: "destructive" });
+        continue;
+      }
+      const { data: urlData } = supabase.storage.from("product-images").getPublicUrl(path);
+      newImages.push({ image_url: urlData.publicUrl, display_order: additionalImages.length + newImages.length });
+    }
+    setAdditionalImages((prev) => [...prev, ...newImages]);
+    setUploadingAdditional(false);
+    e.target.value = "";
+  };
+
+  const removeAdditionalImage = (index: number) => {
+    setAdditionalImages((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -192,6 +226,29 @@ const ProductFormPage = () => {
           await supabase.from("product_variants").update(variantData).eq("id", v.id);
         } else {
           await supabase.from("product_variants").insert(variantData);
+        }
+      }
+
+      // Handle additional images
+      if (isEdit) {
+        const existingImageIds = additionalImages.filter((img) => img.id).map((img) => img.id!);
+        if (existingProduct?.product_images?.length) {
+          const toDeleteImgs = existingProduct.product_images
+            .filter((img: any) => !existingImageIds.includes(img.id))
+            .map((img: any) => img.id);
+          if (toDeleteImgs.length) {
+            await supabase.from("product_images").delete().in("id", toDeleteImgs);
+          }
+        }
+      }
+
+      for (let i = 0; i < additionalImages.length; i++) {
+        const img = additionalImages[i];
+        const imgData = { product_id: productId!, image_url: img.image_url, display_order: i };
+        if (img.id) {
+          await supabase.from("product_images").update(imgData).eq("id", img.id);
+        } else {
+          await supabase.from("product_images").insert(imgData);
         }
       }
 
@@ -298,12 +355,12 @@ const ProductFormPage = () => {
 
         {/* Image */}
         <Card>
-          <CardHeader><CardTitle className="text-lg">Image</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-lg">Images</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-start gap-4">
-              {imageUrl && <img src={imageUrl} alt="Product" className="h-24 w-24 rounded object-cover" />}
+              {imageUrl && <img src={imageUrl} alt="Product" className="h-24 w-24 rounded object-cover border border-border" />}
               <div className="space-y-2 flex-1">
-                <Label>Upload Image</Label>
+                <Label>Main Image</Label>
                 <Input type="file" accept="image/*" onChange={handleImageUpload} disabled={uploading} />
                 {uploading && <p className="text-xs text-muted-foreground flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" />Uploading...</p>}
                 <div className="space-y-2 mt-2">
@@ -311,6 +368,28 @@ const ProductFormPage = () => {
                   <Input value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://..." />
                 </div>
               </div>
+            </div>
+
+            <div className="border-t border-border pt-4">
+              <Label className="mb-2 block">Additional Images</Label>
+              {additionalImages.length > 0 && (
+                <div className="flex flex-wrap gap-3 mb-3">
+                  {additionalImages.map((img, i) => (
+                    <div key={i} className="relative group">
+                      <img src={img.image_url} alt={`Additional ${i + 1}`} className="h-24 w-24 rounded object-cover border border-border" />
+                      <button
+                        type="button"
+                        onClick={() => removeAdditionalImage(i)}
+                        className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <Input type="file" accept="image/*" multiple onChange={handleMultiImageUpload} disabled={uploadingAdditional} />
+              {uploadingAdditional && <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1"><Loader2 className="h-3 w-3 animate-spin" />Uploading...</p>}
             </div>
           </CardContent>
         </Card>
