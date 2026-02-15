@@ -46,7 +46,7 @@ serve(async (req) => {
     const url = new URL(req.url);
     const action = url.searchParams.get("action");
 
-    // LIST USERS
+    // LIST USERS (only users who have roles - i.e. admin/moderator staff)
     if (req.method === "GET" && action === "list") {
       const { data: { users }, error } = await supabaseAdmin.auth.admin.listUsers({ perPage: 100 });
       if (error) throw error;
@@ -59,13 +59,16 @@ serve(async (req) => {
         roleMap[r.user_id].push(r.role);
       });
 
-      const result = users.map((u: any) => ({
-        id: u.id,
-        email: u.email,
-        created_at: u.created_at,
-        last_sign_in_at: u.last_sign_in_at,
-        roles: roleMap[u.id] || [],
-      }));
+      // Only include users who have at least one role (staff members)
+      const result = users
+        .filter((u: any) => roleMap[u.id] && roleMap[u.id].length > 0)
+        .map((u: any) => ({
+          id: u.id,
+          email: u.email,
+          created_at: u.created_at,
+          last_sign_in_at: u.last_sign_in_at,
+          roles: roleMap[u.id],
+        }));
 
       return new Response(JSON.stringify(result), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
