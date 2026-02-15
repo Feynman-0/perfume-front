@@ -1,6 +1,6 @@
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-import { Package, Tag, ShoppingCart, LayoutDashboard, LogOut, Image } from "lucide-react";
+import { Package, Tag, ShoppingCart, LayoutDashboard, LogOut, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -9,6 +9,7 @@ const navItems = [
   { label: "Products", href: "/admin/products", icon: Package },
   { label: "Brands", href: "/admin/brands", icon: Tag },
   { label: "Orders", href: "/admin/orders", icon: ShoppingCart },
+  { label: "Users", href: "/admin/users", icon: Users },
 ];
 
 const AdminLayout = () => {
