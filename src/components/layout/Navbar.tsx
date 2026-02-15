@@ -19,6 +19,7 @@ const navLinks = [
   { label: "Men", href: "/category/men" },
   { label: "Women", href: "/category/women" },
   { label: "Unisex", href: "/category/unisex" },
+  { label: "Attar", href: "/category/attar" },
   { label: "Brands", href: "/brands" },
 ];
 
