@@ -38,7 +38,7 @@ type ShippingFormValues = z.infer<typeof shippingSchema>;
 const CheckoutPage = () => {
   const navigate = useNavigate();
   const { items, totalPrice, clearCart } = useCart();
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<ShippingFormValues>({
@@ -54,6 +54,21 @@ const CheckoutPage = () => {
       country: "",
     },
   });
+
+  if (!loading && !user) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <main className="pt-20 lg:pt-24 text-center py-20">
+          <p className="text-lg text-muted-foreground">Please sign in to checkout</p>
+          <Button variant="outline" className="mt-4" asChild>
+            <Link to="/auth">Sign In</Link>
+          </Button>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   if (items.length === 0) {
     return (
@@ -77,7 +92,7 @@ const CheckoutPage = () => {
       const { data: order, error: orderError } = await supabase
         .from("orders")
         .insert({
-          user_id: user?.id || null,
+          user_id: user!.id,
           total: totalPrice,
           status: "pending",
           shipping_address: {
