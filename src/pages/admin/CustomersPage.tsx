@@ -5,7 +5,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Loader2, Search, Eye, Users, ShoppingCart, Star, Heart } from "lucide-react";
 import { format } from "date-fns";
 import { Link } from "react-router-dom";
@@ -29,17 +29,18 @@ const CustomersPage = () => {
     queryKey: ["admin-customer-stats"],
     queryFn: async () => {
       const [ordersRes, reviewsRes, wishlistRes] = await Promise.all([
-        supabase.from("orders").select("user_id, total"),
+        supabase.from("orders").select("id, user_id, total, status"),
         supabase.from("reviews").select("user_id"),
         supabase.from("wishlists").select("user_id"),
       ]);
-      
-      const ordersByUser: Record<string, { count: number; total: number }> = {};
+
+      const ordersByUser: Record<string, { count: number; total: number; orderIds: string[] }> = {};
       ordersRes.data?.forEach((o) => {
         if (!o.user_id) return;
-        if (!ordersByUser[o.user_id]) ordersByUser[o.user_id] = { count: 0, total: 0 };
+        if (!ordersByUser[o.user_id]) ordersByUser[o.user_id] = { count: 0, total: 0, orderIds: [] };
         ordersByUser[o.user_id].count++;
         ordersByUser[o.user_id].total += Number(o.total);
+        ordersByUser[o.user_id].orderIds.push(o.id);
       });
 
       const reviewsByUser: Record<string, number> = {};
@@ -139,6 +140,7 @@ const CustomersPage = () => {
               <TableHead>Phone</TableHead>
               <TableHead>Location</TableHead>
               <TableHead>Orders</TableHead>
+              <TableHead>Order IDs</TableHead>
               <TableHead>Spent</TableHead>
               <TableHead>Reviews</TableHead>
               <TableHead>Wishlist</TableHead>
@@ -148,15 +150,13 @@ const CustomersPage = () => {
           </TableHeader>
           <TableBody>
             {filtered?.map((c) => {
-              const userOrders = stats?.ordersByUser[c.user_id] ?? { count: 0, total: 0 };
+              const userOrders = stats?.ordersByUser[c.user_id] ?? { count: 0, total: 0, orderIds: [] };
               const userReviews = stats?.reviewsByUser[c.user_id] ?? 0;
               const userWishlist = stats?.wishlistByUser[c.user_id] ?? 0;
               return (
                 <TableRow key={c.id}>
                   <TableCell>
-                    <div>
-                      <p className="font-medium">{c.full_name || "—"}</p>
-                    </div>
+                    <p className="font-medium">{c.full_name || "—"}</p>
                   </TableCell>
                   <TableCell className="text-muted-foreground">{c.phone || "—"}</TableCell>
                   <TableCell className="text-muted-foreground">
@@ -164,6 +164,23 @@ const CustomersPage = () => {
                   </TableCell>
                   <TableCell>
                     <Badge variant="secondary">{userOrders.count}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    {userOrders.orderIds.length > 0 ? (
+                      <div className="flex flex-col gap-1">
+                        {userOrders.orderIds.map((orderId) => (
+                          <Link
+                            key={orderId}
+                            to={`/admin/orders`}
+                            className="text-xs font-mono text-primary hover:underline"
+                          >
+                            {orderId.slice(0, 8)}…
+                          </Link>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
                   </TableCell>
                   <TableCell className="font-medium">${userOrders.total.toFixed(2)}</TableCell>
                   <TableCell>{userReviews}</TableCell>
@@ -183,7 +200,7 @@ const CustomersPage = () => {
             })}
             {!filtered?.length && (
               <TableRow>
-                <TableCell colSpan={9} className="text-center text-muted-foreground py-8">
+                <TableCell colSpan={10} className="text-center text-muted-foreground py-8">
                   No customers found.
                 </TableCell>
               </TableRow>

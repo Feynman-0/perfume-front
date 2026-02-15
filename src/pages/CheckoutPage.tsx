@@ -55,14 +55,26 @@ const CheckoutPage = () => {
     },
   });
 
-  if (!loading && !user) {
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <main className="pt-20 lg:pt-24 flex justify-center py-20">
+          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (!user) {
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
         <main className="pt-20 lg:pt-24 text-center py-20">
           <p className="text-lg text-muted-foreground">Please sign in to checkout</p>
           <Button variant="outline" className="mt-4" asChild>
-            <Link to="/auth">Sign In</Link>
+            <Link to="/auth?redirect=/checkout">Sign In</Link>
           </Button>
         </main>
         <Footer />
