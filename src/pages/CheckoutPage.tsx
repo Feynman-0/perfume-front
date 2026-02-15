@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -54,6 +54,27 @@ const CheckoutPage = () => {
       country: "",
     },
   });
+
+  // Auto-populate from user profile
+  useEffect(() => {
+    if (!user) return;
+    supabase
+      .from("profiles")
+      .select("full_name, phone, address, city, state, zip, country")
+      .eq("user_id", user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!data) return;
+        if (data.full_name) form.setValue("fullName", data.full_name);
+        if (user.email) form.setValue("email", user.email);
+        if (data.phone) form.setValue("phone", data.phone);
+        if (data.address) form.setValue("address", data.address);
+        if (data.city) form.setValue("city", data.city);
+        if (data.state) form.setValue("state", data.state);
+        if (data.zip) form.setValue("zip", data.zip);
+        if (data.country) form.setValue("country", data.country);
+      });
+  }, [user]);
 
   if (loading) {
     return (
