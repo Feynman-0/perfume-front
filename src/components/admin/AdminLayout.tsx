@@ -1,6 +1,6 @@
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-import { Package, Tag, ShoppingCart, LayoutDashboard, LogOut, Users, FolderOpen } from "lucide-react";
+import { Package, Tag, ShoppingCart, LayoutDashboard, LogOut, Users, FolderOpen, UserCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -10,6 +10,7 @@ const navItems = [
   { label: "Brands", href: "/admin/brands", icon: Tag },
   { label: "Categories", href: "/admin/categories", icon: FolderOpen },
   { label: "Orders", href: "/admin/orders", icon: ShoppingCart },
+  { label: "Customers", href: "/admin/customers", icon: UserCircle },
   { label: "Users", href: "/admin/users", icon: Users },
 ];
 

@@ -26,6 +26,9 @@ import AdminBrandsPage from "./pages/admin/BrandsPage";
 import OrdersPage from "./pages/admin/OrdersPage";
 import UsersPage from "./pages/admin/UsersPage";
 import AdminCategoriesPage from "./pages/admin/CategoriesPage";
+import CustomersPage from "./pages/admin/CustomersPage";
+import CustomerDetailPage from "./pages/admin/CustomerDetailPage";
+import ProfilePage from "./pages/ProfilePage";
 
 const queryClient = new QueryClient();
 
@@ -48,6 +51,7 @@ const App = () => (
               <Route path="/order-confirmation/:orderId" element={<OrderConfirmationPage />} />
               <Route path="/auth" element={<AuthPage />} />
               <Route path="/orders" element={<MyOrdersPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
               <Route path="/admin/login" element={<AdminLoginPage />} />
               <Route path="/admin" element={<AdminGuard><AdminLayout /></AdminGuard>}>
                 <Route index element={<DashboardPage />} />
@@ -56,6 +60,8 @@ const App = () => (
                 <Route path="brands" element={<AdminBrandsPage />} />
                 <Route path="categories" element={<AdminCategoriesPage />} />
                 <Route path="orders" element={<OrdersPage />} />
+                <Route path="customers" element={<CustomersPage />} />
+                <Route path="customers/:userId" element={<CustomerDetailPage />} />
                 <Route path="users" element={<UsersPage />} />
               </Route>
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
