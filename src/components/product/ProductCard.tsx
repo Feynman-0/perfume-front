@@ -1,5 +1,9 @@
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Heart } from "lucide-react";
+import { useWishlist } from "@/hooks/useWishlist";
+import { toast } from "sonner";
 
 interface ProductCardProps {
   product: {
@@ -20,6 +24,19 @@ interface ProductCardProps {
 
 const ProductCard = ({ product }: ProductCardProps) => {
   const lowestVariant = product.product_variants?.sort((a, b) => a.price - b.price)[0];
+  const { isInWishlist, toggle, isLoggedIn } = useWishlist();
+  const wished = isInWishlist(product.id);
+
+  const handleWishlist = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isLoggedIn) {
+      toast.error("Please sign in to add to wishlist");
+      return;
+    }
+    toggle(product.id);
+    toast.success(wished ? "Removed from wishlist" : "Added to wishlist");
+  };
 
   return (
     <Link to={`/product/${product.slug}`} className="group block">
@@ -48,6 +65,16 @@ const ProductCard = ({ product }: ProductCardProps) => {
             </Badge>
           )}
         </div>
+
+        {/* Wishlist Button */}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="absolute top-3 right-3 h-8 w-8 rounded-full bg-background/70 backdrop-blur-sm hover:bg-background"
+          onClick={handleWishlist}
+        >
+          <Heart className={`h-4 w-4 ${wished ? "fill-destructive text-destructive" : "text-foreground"}`} />
+        </Button>
       </div>
 
       {/* Info */}

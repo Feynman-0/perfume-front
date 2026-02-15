@@ -3,6 +3,8 @@ import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCart } from "@/contexts/CartContext";
+import { useAuth } from "@/hooks/useAuth";
+import { useWishlist } from "@/hooks/useWishlist";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import ProductCard from "@/components/product/ProductCard";
@@ -11,12 +13,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { motion } from "framer-motion";
-import { Minus, Plus, ChevronRight } from "lucide-react";
+import { Minus, Plus, ChevronRight, Heart } from "lucide-react";
 import { toast } from "sonner";
 
 const ProductPage = () => {
   const { slug } = useParams<{ slug: string }>();
   const { addItem } = useCart();
+  const { user } = useAuth();
+  const { isInWishlist, toggle: toggleWishlist } = useWishlist();
   const [selectedVariantIndex, setSelectedVariantIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
@@ -281,6 +285,21 @@ const ProductPage = () => {
                   disabled={!selectedVariant}
                 >
                   Add to Bag
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-12 w-12 shrink-0"
+                  onClick={() => {
+                    if (!user) {
+                      toast.error("Please sign in to add to wishlist");
+                      return;
+                    }
+                    toggleWishlist(product.id);
+                    toast.success(isInWishlist(product.id) ? "Removed from wishlist" : "Added to wishlist");
+                  }}
+                >
+                  <Heart className={`h-5 w-5 ${isInWishlist(product.id) ? "fill-destructive text-destructive" : ""}`} />
                 </Button>
               </div>
 
