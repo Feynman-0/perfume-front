@@ -21,6 +21,7 @@ import ProductFormPage from "./pages/admin/ProductFormPage";
 import AdminBrandsPage from "./pages/admin/BrandsPage";
 import OrdersPage from "./pages/admin/OrdersPage";
 import UsersPage from "./pages/admin/UsersPage";
+import AdminCategoriesPage from "./pages/admin/CategoriesPage";
 
 const queryClient = new QueryClient();
 
@@ -45,6 +46,7 @@ const App = () => (
                 <Route path="products" element={<ProductsListPage />} />
                 <Route path="products/:id" element={<ProductFormPage />} />
                 <Route path="brands" element={<AdminBrandsPage />} />
+                <Route path="categories" element={<AdminCategoriesPage />} />
                 <Route path="orders" element={<OrdersPage />} />
                 <Route path="users" element={<UsersPage />} />
               </Route>
