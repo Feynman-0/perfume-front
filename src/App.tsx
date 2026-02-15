@@ -15,6 +15,8 @@ import SearchPage from "./pages/SearchPage";
 import ProductPage from "./pages/ProductPage";
 import CheckoutPage from "./pages/CheckoutPage";
 import OrderConfirmationPage from "./pages/OrderConfirmationPage";
+import AuthPage from "./pages/AuthPage";
+import MyOrdersPage from "./pages/OrdersPage";
 import NotFound from "./pages/NotFound";
 import AdminLoginPage from "./pages/admin/AdminLoginPage";
 import DashboardPage from "./pages/admin/DashboardPage";
@@ -44,6 +46,8 @@ const App = () => (
               <Route path="/product/:slug" element={<ProductPage />} />
               <Route path="/checkout" element={<CheckoutPage />} />
               <Route path="/order-confirmation/:orderId" element={<OrderConfirmationPage />} />
+              <Route path="/auth" element={<AuthPage />} />
+              <Route path="/orders" element={<MyOrdersPage />} />
               <Route path="/admin/login" element={<AdminLoginPage />} />
               <Route path="/admin" element={<AdminGuard><AdminLayout /></AdminGuard>}>
                 <Route index element={<DashboardPage />} />
