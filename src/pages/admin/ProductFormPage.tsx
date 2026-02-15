@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
-import { Loader2, Plus, Trash2, Upload } from "lucide-react";
+import { ArrowLeft, ArrowRight, Loader2, Plus, Trash2, Upload } from "lucide-react";
 
 interface VariantForm {
   id?: string;
@@ -164,6 +164,16 @@ const ProductFormPage = () => {
 
   const removeAdditionalImage = (index: number) => {
     setAdditionalImages((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const moveImage = (index: number, direction: -1 | 1) => {
+    setAdditionalImages((prev) => {
+      const next = [...prev];
+      const target = index + direction;
+      if (target < 0 || target >= next.length) return prev;
+      [next[index], next[target]] = [next[target], next[index]];
+      return next.map((img, i) => ({ ...img, display_order: i }));
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -375,15 +385,26 @@ const ProductFormPage = () => {
               {additionalImages.length > 0 && (
                 <div className="flex flex-wrap gap-3 mb-3">
                   {additionalImages.map((img, i) => (
-                    <div key={i} className="relative group">
-                      <img src={img.image_url} alt={`Additional ${i + 1}`} className="h-24 w-24 rounded object-cover border border-border" />
-                      <button
-                        type="button"
-                        onClick={() => removeAdditionalImage(i)}
-                        className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
+                    <div key={i} className="relative group flex flex-col items-center gap-1">
+                      <div className="relative">
+                        <img src={img.image_url} alt={`Additional ${i + 1}`} className="h-24 w-24 rounded object-cover border border-border" />
+                        <span className="absolute top-0 left-0 bg-primary text-primary-foreground text-[10px] font-bold rounded-br px-1.5">{i + 1}</span>
+                        <button
+                          type="button"
+                          onClick={() => removeAdditionalImage(i)}
+                          className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                      <div className="flex gap-1">
+                        <Button type="button" variant="outline" size="icon" className="h-6 w-6" disabled={i === 0} onClick={() => moveImage(i, -1)}>
+                          <ArrowLeft className="h-3 w-3" />
+                        </Button>
+                        <Button type="button" variant="outline" size="icon" className="h-6 w-6" disabled={i === additionalImages.length - 1} onClick={() => moveImage(i, 1)}>
+                          <ArrowRight className="h-3 w-3" />
+                        </Button>
+                      </div>
                     </div>
                   ))}
                 </div>
