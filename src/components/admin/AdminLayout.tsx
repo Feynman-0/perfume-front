@@ -11,7 +11,7 @@ const navItems = [
   { label: "Categories", href: "/admin/categories", icon: FolderOpen },
   { label: "Orders", href: "/admin/orders", icon: ShoppingCart },
   { label: "Customers", href: "/admin/customers", icon: UserCircle },
-  { label: "Users", href: "/admin/users", icon: Users },
+  { label: "User Management", href: "/admin/users", icon: Users },
 ];
 
 const AdminLayout = () => {

@@ -116,7 +116,7 @@ const UsersPage = () => {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-3xl font-serif font-bold">Users</h1>
+        <h1 className="text-3xl font-serif font-bold">User Management</h1>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
             <Button><Plus className="h-4 w-4 mr-2" />Create User</Button>
