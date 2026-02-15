@@ -28,6 +28,7 @@ const CategoryPage = () => {
   const [showFilters, setShowFilters] = useState(false);
 
   const gender = slug ? genderMap[slug] : undefined;
+  const specialCategory = slug ? specialCategoryMap[slug] : undefined;
   const sortBy = searchParams.get("sort") || "newest";
   const brandFilter = searchParams.get("brand") || "";
   const scentFilter = searchParams.get("scent") || "";
@@ -35,13 +36,15 @@ const CategoryPage = () => {
   const maxPrice = searchParams.get("maxPrice") ? Number(searchParams.get("maxPrice")) : undefined;
 
   const { data: products, isLoading } = useQuery({
-    queryKey: ["category-products", gender, sortBy, brandFilter, scentFilter, minPrice, maxPrice],
+    queryKey: ["category-products", gender, specialCategory, sortBy, brandFilter, scentFilter, minPrice, maxPrice],
     queryFn: async () => {
       let query = supabase
         .from("products")
         .select("*, brands(name), product_variants(*)");
 
-      if (gender) {
+      if (specialCategory) {
+        query = query.eq(specialCategory.field as any, specialCategory.value);
+      } else if (gender) {
         query = query.eq("gender", gender);
       }
 
@@ -110,7 +113,7 @@ const CategoryPage = () => {
 
   const activeFilterCount = [brandFilter, scentFilter, minPrice, maxPrice].filter(Boolean).length;
 
-  const title = gender ? `${gender}'s Fragrances` : "All Fragrances";
+  const title = specialCategory ? specialCategory.title : gender ? `${gender}'s Fragrances` : "All Fragrances";
 
   return (
     <div className="min-h-screen bg-background">
