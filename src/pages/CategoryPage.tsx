@@ -40,10 +40,10 @@ const CategoryPage = () => {
     queryFn: async () => {
       let query = supabase
         .from("products")
-        .select("*, brands(name), product_variants(*)");
+        .select("*, brands(name), product_variants(*)") as any;
 
       if (specialCategory) {
-        query = query.eq(specialCategory.field as any, specialCategory.value);
+        query = query.eq(specialCategory.field, specialCategory.value);
       } else if (gender) {
         query = query.eq("gender", gender);
       }
