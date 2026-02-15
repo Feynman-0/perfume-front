@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
-import { ArrowLeft, ArrowRight, Loader2, Plus, Trash2, Upload } from "lucide-react";
+import { GripVertical, Loader2, Plus, Trash2, Upload } from "lucide-react";
 
 interface VariantForm {
   id?: string;
@@ -50,6 +50,8 @@ const ProductFormPage = () => {
   const [uploading, setUploading] = useState(false);
   const [uploadingAdditional, setUploadingAdditional] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
 
   const { data: brands } = useQuery({
     queryKey: ["admin-brands-list"],
@@ -166,14 +168,34 @@ const ProductFormPage = () => {
     setAdditionalImages((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const moveImage = (index: number, direction: -1 | 1) => {
+  const handleDragStart = (index: number) => {
+    setDragIndex(index);
+  };
+
+  const handleDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    setDragOverIndex(index);
+  };
+
+  const handleDrop = (index: number) => {
+    if (dragIndex === null || dragIndex === index) {
+      setDragIndex(null);
+      setDragOverIndex(null);
+      return;
+    }
     setAdditionalImages((prev) => {
       const next = [...prev];
-      const target = index + direction;
-      if (target < 0 || target >= next.length) return prev;
-      [next[index], next[target]] = [next[target], next[index]];
+      const [moved] = next.splice(dragIndex, 1);
+      next.splice(index, 0, moved);
       return next.map((img, i) => ({ ...img, display_order: i }));
     });
+    setDragIndex(null);
+    setDragOverIndex(null);
+  };
+
+  const handleDragEnd = () => {
+    setDragIndex(null);
+    setDragOverIndex(null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -385,10 +407,23 @@ const ProductFormPage = () => {
               {additionalImages.length > 0 && (
                 <div className="flex flex-wrap gap-3 mb-3">
                   {additionalImages.map((img, i) => (
-                    <div key={i} className="relative group flex flex-col items-center gap-1">
+                    <div
+                      key={i}
+                      draggable
+                      onDragStart={() => handleDragStart(i)}
+                      onDragOver={(e) => handleDragOver(e, i)}
+                      onDrop={() => handleDrop(i)}
+                      onDragEnd={handleDragEnd}
+                      className={`relative group flex flex-col items-center gap-1 cursor-grab active:cursor-grabbing transition-all ${
+                        dragIndex === i ? "opacity-40 scale-95" : ""
+                      } ${dragOverIndex === i && dragIndex !== i ? "ring-2 ring-primary rounded" : ""}`}
+                    >
                       <div className="relative">
                         <img src={img.image_url} alt={`Additional ${i + 1}`} className="h-24 w-24 rounded object-cover border border-border" />
                         <span className="absolute top-0 left-0 bg-primary text-primary-foreground text-[10px] font-bold rounded-br px-1.5">{i + 1}</span>
+                        <div className="absolute bottom-0 left-0 right-0 flex justify-center bg-black/40 rounded-b py-0.5">
+                          <GripVertical className="h-3 w-3 text-white" />
+                        </div>
                         <button
                           type="button"
                           onClick={() => removeAdditionalImage(i)}
@@ -396,14 +431,6 @@ const ProductFormPage = () => {
                         >
                           <Trash2 className="h-3 w-3" />
                         </button>
-                      </div>
-                      <div className="flex gap-1">
-                        <Button type="button" variant="outline" size="icon" className="h-6 w-6" disabled={i === 0} onClick={() => moveImage(i, -1)}>
-                          <ArrowLeft className="h-3 w-3" />
-                        </Button>
-                        <Button type="button" variant="outline" size="icon" className="h-6 w-6" disabled={i === additionalImages.length - 1} onClick={() => moveImage(i, 1)}>
-                          <ArrowRight className="h-3 w-3" />
-                        </Button>
                       </div>
                     </div>
                   ))}
