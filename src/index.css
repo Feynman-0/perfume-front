@@ -6,6 +6,53 @@
 
 @layer base {
   :root {
+    --background: 40 20% 97%;
+    --foreground: 0 0% 10%;
+
+    --card: 40 15% 95%;
+    --card-foreground: 0 0% 10%;
+
+    --popover: 40 15% 95%;
+    --popover-foreground: 0 0% 10%;
+
+    --primary: 43 74% 42%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 40 10% 90%;
+    --secondary-foreground: 0 0% 15%;
+
+    --muted: 40 10% 92%;
+    --muted-foreground: 0 0% 40%;
+
+    --accent: 43 74% 42%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 40 10% 85%;
+    --input: 40 10% 85%;
+    --ring: 43 74% 42%;
+
+    --radius: 0.5rem;
+
+    --sidebar-background: 40 15% 96%;
+    --sidebar-foreground: 0 0% 15%;
+    --sidebar-primary: 43 74% 42%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 40 10% 90%;
+    --sidebar-accent-foreground: 0 0% 15%;
+    --sidebar-border: 40 10% 85%;
+    --sidebar-ring: 43 74% 42%;
+
+    --gold: 43 74% 42%;
+    --gold-light: 43 80% 55%;
+    --gold-dark: 43 70% 30%;
+    --charcoal: 0 0% 90%;
+    --charcoal-light: 0 0% 94%;
+  }
+
+  .dark {
     --background: 0 0% 5%;
     --foreground: 40 20% 95%;
 
@@ -70,17 +117,17 @@
 
 @layer utilities {
   .text-gradient-gold {
-    background: linear-gradient(135deg, hsl(43 80% 65%), hsl(43 74% 49%), hsl(43 70% 35%));
+    background: linear-gradient(135deg, hsl(var(--gold-light)), hsl(var(--gold)), hsl(var(--gold-dark)));
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
   }
 
   .bg-gradient-gold {
-    background: linear-gradient(135deg, hsl(43 80% 65%), hsl(43 74% 49%));
+    background: linear-gradient(135deg, hsl(var(--gold-light)), hsl(var(--gold)));
   }
 
   .shadow-gold {
-    box-shadow: 0 4px 30px -5px hsl(43 74% 49% / 0.3);
+    box-shadow: 0 4px 30px -5px hsl(var(--gold) / 0.3);
   }
 }
